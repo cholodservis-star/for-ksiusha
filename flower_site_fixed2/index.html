@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Для тебя ♡</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050307;color:#ffe0ed}
+body{font-family:Georgia,serif}
+main{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative}
+h1{font-size:clamp(30px,5vw,54px);font-weight:400;margin:0 0 1vh;text-shadow:0 0 20px #ff4d9b}
+canvas{display:block;width:min(96vw,900px);height:min(78vh,720px)}
+button{position:absolute;bottom:3.5vh;border:1px solid #a84c78;background:#160914;color:#ffe4f0;border-radius:30px;padding:10px 20px;font-size:15px;cursor:pointer}
+#message{display:none;position:absolute;inset:0;align-items:center;justify-content:center;background:#050307eF;text-align:center;padding:30px;font-size:clamp(22px,4vw,38px);line-height:1.5}
+#message.show{display:flex}
+</style>
+</head>
+<body>
+<main>
+<h1>Для тебя ♡</h1>
+<canvas id="flower"></canvas>
+<button id="open">маленькое послание ♡</button>
+<div id="message">Ты делаешь этот мир немного красивее. ♡</div>
+</main>
+<script>
+(() => {
+const canvas=document.getElementById('flower');
+const ctx=canvas.getContext('2d');
+let W=0,H=0,D=1,angle=0,last=0;
+function resize(){
+ const r=canvas.getBoundingClientRect(); D=Math.min(devicePixelRatio||1,1.5);
+ W=r.width;H=r.height;canvas.width=Math.round(W*D);canvas.height=Math.round(H*D);
+ ctx.setTransform(D,0,0,D,0,0);
+}
+addEventListener('resize',resize);resize();
+
+const pts=[];
+let seed=18473;
+const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+// Five separate broad petals. Each petal is a curved, domed surface.
+for(let petal=0;petal<5;petal++){
+ const theta=petal*Math.PI*2/5-Math.PI/2;
+ for(let i=0;i<13;i++){
+  const u=.07+i*.071;
+  const width=.39*Math.pow(Math.sin(Math.PI*u),.72)+.012;
+  for(let j=-4;j<=4;j++){
+   const v=j/4 + (rnd()-.5)*.045;
+   const across=v*width;
+   const along=.10+u*.91;
+   const x=along*Math.cos(theta)-across*Math.sin(theta);
+   const y=along*Math.sin(theta)+across*Math.cos(theta);
+   const dome=.16*Math.sin(Math.PI*u)+.08*(1-v*v);
+   const z=dome+(rnd()-.5)*.035;
+   pts.push({x,y,z,txt:rnd()<.18?'♡':'для тебя',size:8.5+rnd()*2.2,petal});
+  }
+ }
+}
+// A compact, raised centre makes the five petals visually join like a flower.
+for(let i=0;i<70;i++){
+ const a=rnd()*Math.PI*2, r=Math.sqrt(rnd())*.22;
+ pts.push({x:Math.cos(a)*r,y:Math.sin(a)*r,z:.19+(rnd()-.5)*.06,
+ txt:rnd()<.25?'♡':'для тебя',size:8+rnd()*2,petal:5});
+}
+function draw(t){
+ if(!last)last=t;
+ const dt=Math.min((t-last)/1000,.05);last=t;
+ angle+=dt*.48; // autonomous continuous rotation
+ ctx.clearRect(0,0,W,H);
+ const scale=Math.min(W,H)*.39,cx=W/2,cy=H*.49;
+ const ca=Math.cos(angle),sa=Math.sin(angle);
+ const drawPts=pts.map(p=>{
+  const X=p.x*ca-p.z*sa;
+  const Z=p.x*sa+p.z*ca;
+  const perspective=2.8/(2.8+Z);
+  return {...p,sx:cx+X*scale*perspective,sy:cy+p.y*scale*perspective,sz:Z,ss:p.size*perspective};
+ }).sort((a,b)=>a.sz-b.sz);
+ for(const p of drawPts){
+  const depth=(p.sz+1)/2;
+  const alpha=.62+depth*.36;
+  ctx.font=`${p.ss}px Georgia,serif`;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillStyle=`rgba(255,${145+Math.round(depth*55)},${190+Math.round(depth*55)},${alpha})`;
+  ctx.shadowColor='rgba(255,55,145,.28)';
+  ctx.shadowBlur=depth>.45?2:0;
+  ctx.fillText(p.txt,p.sx,p.sy);
+ }
+ ctx.shadowBlur=0;
+ requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+document.getElementById('open').onclick=()=>document.getElementById('message').classList.add('show');
+document.getElementById('message').onclick=e=>e.currentTarget.classList.remove('show');
+})();
+</script>
+</body>
+</html>
